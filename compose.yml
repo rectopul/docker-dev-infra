@@ -24,6 +24,23 @@ services:
     networks:
       - dev-shared
 
+  mysql-backup:
+    image: databack/mysql-backup
+    restart: unless-stopped
+    environment:
+      DB_SERVER: dev-mysql
+      DB_USER: root
+      DB_PASS: ${MYSQL_ROOT_PASSWORD:-root_secret}
+      DB_NAMES: ${MYSQL_DATABASE:-uberking}
+      CRON_TIME: "0 * * * *" # Roda de 1 em 1 hora
+    volumes:
+      - ./backups/mysql:/db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - dev-shared
+
   postgres:
     image: postgis/postgis:18-3.6
     container_name: dev-postgres
@@ -39,7 +56,8 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      test:
+        ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 10s
       timeout: 5s
       retries: 10
