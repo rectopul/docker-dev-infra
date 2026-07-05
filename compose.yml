@@ -25,17 +25,22 @@ services:
       - dev-shared
 
   mysql-backup:
-    image: fradelg/mysql-backup:latest
+    image: mariadb:11.8
     container_name: dev-mysql-backup
     restart: unless-stopped
-    environment:
-      DB_SERVER: dev-mysql
-      DB_USER: root
-      DB_PASS: ${MYSQL_ROOT_PASSWORD:-root_secret}
-      DB_NAMES: ${MYSQL_DATABASE:-uberking}
-      CRON_TIME: "0 * * * *" # Roda exatamente no minuto 0 de cada hora
     volumes:
       - ./backups/mysql:/backup
+    entrypoint: >
+      sh -c "
+      echo 'Iniciando rotina nativa de backup (1 em 1 hora)...';
+      while true; do
+        TARGET_FILE='/backup/backup_$$(date +%Y%m%d_%H%M%S).sql.gz';
+        echo \"[ $$(date +'%Y-%m-%d %H:%M:%S') ] Gerando cópia de segurança...\";
+        mariadb-dump -h dev-mysql -u root -p'${MYSQL_ROOT_PASSWORD:-root_secret}' --all-databases | gzip > \$$TARGET_FILE;
+        echo \"[ $$(date +'%Y-%m-%d %H:%M:%S') ] Sucesso! Arquivo salvo.\";
+        sleep 3600;
+      done
+      "
     depends_on:
       mysql:
         condition: service_healthy
