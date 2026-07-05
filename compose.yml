@@ -25,16 +25,17 @@ services:
       - dev-shared
 
   mysql-backup:
-    image: databack/mysql-backup
+    image: fradelg/mysql-backup:latest
+    container_name: dev-mysql-backup
     restart: unless-stopped
     environment:
       DB_SERVER: dev-mysql
       DB_USER: root
       DB_PASS: ${MYSQL_ROOT_PASSWORD:-root_secret}
       DB_NAMES: ${MYSQL_DATABASE:-uberking}
-      CRON_TIME: "0 * * * *" # Roda de 1 em 1 hora
+      CRON_TIME: "0 * * * *" # Roda exatamente no minuto 0 de cada hora
     volumes:
-      - ./backups/mysql:/db
+      - ./backups/mysql:/backup
     depends_on:
       mysql:
         condition: service_healthy
