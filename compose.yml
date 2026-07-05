@@ -30,17 +30,18 @@ services:
     restart: unless-stopped
     volumes:
       - ./backups/mysql:/backup
-    entrypoint: >
-      sh -c "
-      echo 'Iniciando rotina nativa de backup (1 em 1 hora)...';
-      while true; do
-        TARGET_FILE='/backup/backup_$$(date +%Y%m%d_%H%M%S).sql.gz';
-        echo \"[ $$(date +'%Y-%m-%d %H:%M:%S') ] Gerando cópia de segurança...\";
-        mariadb-dump -h dev-mysql -u root -p'${MYSQL_ROOT_PASSWORD:-root_secret}' --all-databases | gzip > \$$TARGET_FILE;
-        echo \"[ $$(date +'%Y-%m-%d %H:%M:%S') ] Sucesso! Arquivo salvo.\";
-        sleep 3600;
-      done
-      "
+    entrypoint:
+      - sh
+      - -c
+      - |
+        echo "Iniciando rotina nativa de backup (1 em 1 hora)..."
+        while true; do
+          TARGET_FILE="/backup/backup_$$(date +%Y%m%d_%H%M%S).sql.gz"
+          echo "[ $$(date +'%Y-%m-%d %H:%M:%S') ] Gerando cópia de segurança..."
+          mariadb-dump -h dev-mysql -u root -p"${MYSQL_ROOT_PASSWORD:-root_secret}" --all-databases | gzip > "$$TARGET_FILE"
+          echo "[ $$(date +'%Y-%m-%d %H:%M:%S') ] Sucesso! Arquivo salvo."
+          sleep 3600
+        done
     depends_on:
       mysql:
         condition: service_healthy
